@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UTEA - EPISeI | Temporizador</title>
+    <style>
+        :root {
+            --bg-color: #1a252f;
+            --header-color: #34495e;
+            --text-color: #ffffff;
+            --accent-turquoise: #00f2ff; /* Turquesa claro */
+            --accent-green: #27ae60;
+            --accent-orange: #e67e22;
+            --accent-red: #e74c3c;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: transparent; /* Útil para integración */
+            margin: 0;
+            overflow: hidden;
+            height: 100vh;
+            width: 100vw;
+        }
+
+        .container {
+            position: fixed;
+            top: 10px;
+            right: 10px;
+            text-align: center;
+            background: var(--bg-color);
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.5);
+            width: 180px; /* Tamaño reducido a la mitad aprox */
+            overflow: hidden;
+            border: 1px solid #455a64;
+        }
+
+        .header {
+            background-color: var(--header-color);
+            padding: 5px;
+            font-weight: bold;
+            font-size: 0.75rem;
+            letter-spacing: 0.5px;
+            color: var(--text-color);
+        }
+
+        .timer-display {
+            font-size: 40px; /* Tamaño de fuente reducido */
+            font-weight: bold;
+            padding: 10px 0;
+            font-family: 'Courier New', Courier, monospace;
+            color: var(--accent-turquoise);
+        }
+
+        .warning {
+            color: var(--accent-red) !important;
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+
+        .controls {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1px;
+            background: #455a64;
+        }
+
+        button {
+            border: none;
+            padding: 8px;
+            cursor: pointer;
+            font-size: 0.7rem;
+            color: white;
+            transition: background 0.2s;
+        }
+
+        button:hover {
+            filter: brightness(1.2);
+        }
+
+        .btn-start { background-color: var(--accent-green); }
+        .btn-pause { background-color: var(--accent-orange); }
+        .btn-reset { background-color: #7f8c8d; }
+        .btn-pip { 
+            background-color: #2980b9; 
+            grid-column: span 2;
+            font-weight: bold;
+        }
+
+        #canvas-source, #video-sync { display: none; }
+
+        .info-text {
+            font-size: 0.6rem;
+            padding: 5px;
+            color: #bdc3c7;
+            background: #2c3e50;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div class="header">UTEA - EPISeI</div>
+        <div id="timer" class="timer-display">10:00</div>
+        
+        <div class="controls">
+            <button id="startBtn" class="btn-start" onclick="toggleTimer()">INICIAR</button>
+            <button class="btn-reset" onclick="resetTimer()">RESET</button>
+            <button id="pipBtn" class="btn-pip" onclick="enterPiP()">📺 MODO FLOTANTE</button>
+        </div>
+        
+        <div class="info-text">
+            Flota sobre tu PPT
+        </div>
+    </div>
+
+    <!-- Elementos para PiP -->
+    <canvas id="canvas-source" width="200" height="120"></canvas>
+    <video id="video-sync" autoplay muted playsinline></video>
+
+    <script>
+        let timeLeft = 10 * 60;
+        let timerId = null;
+        let isRunning = false;
+
+        const display = document.getElementById('timer');
+        const startBtn = document.getElementById('startBtn');
+        const canvas = document.getElementById('canvas-source');
+        const ctx = canvas.getContext('2d');
+        const video = document.getElementById('video-sync');
+
+        function updateDisplay() {
+            const minutes = Math.floor(timeLeft / 60);
+            const seconds = timeLeft % 60;
+            const timeString = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+            
+            display.textContent = timeString;
+
+            if (timeLeft <= 60) {
+                display.classList.add('warning');
+            } else {
+                display.classList.remove('warning');
+            }
+
+            drawCanvas(timeString);
+        }
+
+        function drawCanvas(text) {
+            ctx.fillStyle = '#1a252f';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 16px Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText('UTEA - EPISeI', canvas.width/2, 25);
+
+            ctx.fillStyle = (timeLeft <= 60) ? '#e74c3c' : '#00f2ff';
+            ctx.font = 'bold 50px monospace';
+            ctx.fillText(text, canvas.width/2, 85);
+        }
+
+        function toggleTimer() {
+            if (isRunning) {
+                clearInterval(timerId);
+                startBtn.textContent = 'INICIAR';
+                startBtn.className = 'btn-start';
+                isRunning = false;
+            } else {
+                if (timeLeft <= 0) return;
+                isRunning = true;
+                startBtn.textContent = 'PAUSAR';
+                startBtn.className = 'btn-pause';
+                timerId = setInterval(() => {
+                    timeLeft--;
+                    updateDisplay();
+                    if (timeLeft <= 0) {
+                        clearInterval(timerId);
+                        isRunning = false;
+                        alert('Exposición finalizada - UTEA');
+                    }
+                }, 1000);
+            }
+        }
+
+        function resetTimer() {
+            clearInterval(timerId);
+            timeLeft = 10 * 60;
+            isRunning = false;
+            startBtn.textContent = 'INICIAR';
+            startBtn.className = 'btn-start';
+            updateDisplay();
+        }
+
+        async function enterPiP() {
+            try {
+                const stream = canvas.captureStream();
+                video.srcObject = stream;
+                await video.play();
+                await video.requestPictureInPicture();
+            } catch (error) {
+                alert("Para activar el modo flotante, primero haz clic en INICIAR y luego en el botón azul.");
+            }
+        }
+
+        updateDisplay();
+    </script>
+</body>
+</html>
